@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kalkulator Kualitas Air — TDS Meter</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --teal: #0a9e84;
+    --teal-light: #e0f5f1;
+    --teal-dark: #06705d;
+    --amber: #f59e0b;
+    --amber-light: #fef3c7;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --orange: #f97316;
+    --orange-light: #ffedd5;
+    --green: #22c55e;
+    --green-light: #dcfce7;
+    --blue: #3b82f6;
+    --blue-light: #dbeafe;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #f0f4f8;
+    color: #1a2332;
+    min-height: 100vh;
+  }
+  .mono { font-family: 'Space Mono', monospace; }
+
+  /* Hero header */
+  .hero {
+    background: linear-gradient(135deg, #0a9e84 0%, #065f46 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .drop-icon {
+    width: 56px; height: 56px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255,255,255,0.25);
+    backdrop-filter: blur(4px);
+    flex-shrink: 0;
+  }
+
+  /* Scrollable table wrapper */
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+  }
+  table { border-collapse: collapse; width: 100%; min-width: 680px; }
+  thead th {
+    background: #0a9e84;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 12px 14px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  thead th:first-child { border-radius: 0; }
+  tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 11px 14px;
+    font-size: 13px;
+    color: #334155;
+    white-space: nowrap;
+    font-family: 'Space Mono', monospace;
+  }
+  tbody td:last-child { font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  /* Input styling */
+  .tds-input {
+    font-family: 'Space Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #0a9e84;
+    width: 100%;
+    min-width: 0;
+  }
+  .tds-input::placeholder { color: #cbd5e1; }
+  .tds-input::-webkit-inner-spin-button,
+  .tds-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* Result cards */
+  .result-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .result-card:hover {
+    border-color: #0a9e84;
+    box-shadow: 0 0 0 3px rgba(10,158,132,0.08);
+  }
+  .result-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+  .result-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #0a9e84;
+  }
+  .result-unit {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  /* Classification badge */
+  .cls-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    transition: all 0.3s;
+  }
+
+  /* Info cards */
+  .info-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .info-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.5s ease both; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  .pulse-green { animation: pulseGreen 0.4s ease; }
+  @keyframes pulseGreen {
+    0% { box-shadow: 0 0 0 0 rgba(10,158,132,0.35); }
+    100% { box-shadow: 0 0 0 8px rgba(10,158,132,0); }
+  }
+  .scroll-hint {
+    font-size: 11px;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO HEADER -->
+<div class="hero py-8 px-4 mb-6">
+  <div class="max-w-3xl mx-auto relative z-10">
+    <div class="flex items-center gap-4 mb-3">
+      <div class="drop-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2C6.48 2 2 8 2 13a10 10 0 0 0 20 0c0-5-4.48-11-10-11z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-white text-2xl font-semibold leading-tight">Kualitas Air & TDS Meter</h1>
+        <p class="text-white/70 text-sm mt-0.5">Kalkulator & Referensi Parameter Air Minum</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 mt-4">
+      <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full border border-white/20">TDS · ppm</span>
+      <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full border border-white/20">EC · µS/cm</span>
+      <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full border border-white/20">Salinitas · ppt</span>
+      <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full border border-white/20">Resistivitas · MΩ·cm</span>
+      <span class="bg-white/15 text-white text-xs px-3 py-1 rounded-full border border-white/20">Kekuatan Ionik · mol/L</span>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-3xl mx-auto px-4 pb-12 space-y-6">
+
+  <!-- ===== BAGIAN 1: TABEL REFERENSI ===== -->
+  <section class="fade-up">
+    <div class="flex items-center gap-2 mb-3">
+      <div class="w-1 h-5 bg-teal-500 rounded-full" style="background:#0a9e84"></div>
+      <h2 class="text-base font-semibold text-slate-700">Tabel Referensi Kualitas Air</h2>
+    </div>
+
+    <p class="scroll-hint">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Geser ke kanan untuk melihat semua kolom
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>TDS (ppm)</th>
+            <th>Salinitas (ppt)</th>
+            <th>EC (µS/cm)</th>
+            <th>Resistivitas (MΩ·cm)</th>
+            <th>Kekuatan Ionik (mol/L)</th>
+            <th>Klasifikasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>&lt; 50</td>
+            <td>&lt; 0.05</td>
+            <td>&lt; 100</td>
+            <td>&gt; 0.02</td>
+            <td>&lt; 0.00125</td>
+            <td><span class="badge" style="background:#dcfce7;color:#15803d;">Sangat Murni (RO)</span></td>
+          </tr>
+          <tr>
+            <td>50 – 150</td>
+            <td>0.05 – 0.15</td>
+            <td>100 – 300</td>
+            <td>0.0067 – 0.02</td>
+            <td>0.00125 – 0.00375</td>
+            <td><span class="badge" style="background:#d1fae5;color:#047857;">Sangat Baik (Mineral)</span></td>
+          </tr>
+          <tr>
+            <td>151 – 300</td>
+            <td>0.15 – 0.3</td>
+            <td>301 – 600</td>
+            <td>0.0033 – 0.0067</td>
+            <td>0.00375 – 0.0075</td>
+            <td><span class="badge" style="background:#dbeafe;color:#1d4ed8;">Layak Konsumsi</span></td>
+          </tr>
+          <tr>
+            <td>301 – 400</td>
+            <td>0.3 – 0.4</td>
+            <td>601 – 800</td>
+            <td>0.0025 – 0.0033</td>
+            <td>0.0075 – 0.01</td>
+            <td><span class="badge" style="background:#fef3c7;color:#92400e;">Kurang Baik</span></td>
+          </tr>
+          <tr>
+            <td>401 – 500</td>
+            <td>0.4 – 0.5</td>
+            <td>801 – 1000</td>
+            <td>0.002 – 0.0025</td>
+            <td>0.01 – 0.0125</td>
+            <td><span class="badge" style="background:#ffedd5;color:#c2410c;">Batas Maks (Aman)</span></td>
+          </tr>
+          <tr>
+            <td>&gt; 500</td>
+            <td>&gt; 0.5</td>
+            <td>&gt; 1000</td>
+            <td>&lt; 0.002</td>
+            <td>&gt; 0.0125</td>
+            <td><span class="badge" style="background:#fee2e2;color:#b91c1c;">TIDAK LAYAK MINUM</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== BAGIAN 2: KALKULATOR ===== -->
+  <section class="fade-up delay-1">
+    <div class="flex items-center gap-2 mb-3">
+      <div class="w-1 h-5 rounded-full" style="background:#0a9e84"></div>
+      <h2 class="text-base font-semibold text-slate-700">Kalkulator Real-Time</h2>
+    </div>
+
+    <!-- Input box -->
+    <div class="bg-white border-2 rounded-2xl p-5 mb-4" id="inputBox" style="border-color:#0a9e84;">
+      <label class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2 block">Masukkan Nilai TDS</label>
+      <div class="flex items-baseline gap-3">
+        <input
+          id="tdsInput"
+          class="tds-input"
+          type="number"
+          min="0"
+          max="99999"
+          placeholder="0"
+          inputmode="decimal"
+          autocomplete="off"
+        />
+        <span class="text-slate-400 font-bold text-lg mono flex-shrink-0">ppm</span>
+      </div>
+      <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs text-slate-400">Kualitas air berdasarkan WHO &amp; SNI</span>
+        <div id="classResult" class="cls-badge" style="background:#f1f5f9;color:#94a3b8;">—</div>
+      </div>
+    </div>
+
+    <!-- Result grid -->
+    <div class="grid grid-cols-2 gap-3" id="resultsGrid">
+      <!-- Salinitas -->
+      <div class="result-card" id="card-sal">
+        <div class="result-label">💧 Salinitas</div>
+        <div class="result-value" id="val-sal">—</div>
+        <div class="result-unit">ppt (parts per thousand)</div>
+      </div>
+      <!-- EC -->
+      <div class="result-card" id="card-ec">
+        <div class="result-label">⚡ EC</div>
+        <div class="result-value" id="val-ec">—</div>
+        <div class="result-unit">µS/cm (mikro Siemens)</div>
+      </div>
+      <!-- Resistivitas -->
+      <div class="result-card" id="card-res">
+        <div class="result-label">🔋 Resistivitas</div>
+        <div class="result-value" id="val-res">—</div>
+        <div class="result-unit">MΩ·cm (mega ohm)</div>
+      </div>
+      <!-- Kekuatan Ionik -->
+      <div class="result-card" id="card-ion">
+        <div class="result-label">🔬 Kekuatan Ionik</div>
+        <div class="result-value" id="val-ion">—</div>
+        <div class="result-unit">mol/L (molar)</div>
+      </div>
+    </div>
+
+    <!-- Formula hint -->
+    <div class="mt-3 bg-white border border-slate-200 rounded-xl p-4">
+      <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Formula Konversi</p>
+      <div class="space-y-1.5 text-xs text-slate-500 mono">
+        <div>Salinitas = TDS ÷ 1000</div>
+        <div>EC = TDS × 2</div>
+        <div>Resistivitas = 2 ÷ EC</div>
+        <div>Kekuatan Ionik = TDS × 0.000025</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BAGIAN 3: KETERANGAN PARAMETER ===== -->
+  <section class="fade-up delay-2">
+    <div class="flex items-center gap-2 mb-3">
+      <div class="w-1 h-5 rounded-full" style="background:#0a9e84"></div>
+      <h2 class="text-base font-semibold text-slate-700">Keterangan Parameter</h2>
+    </div>
+
+    <div class="space-y-3">
+      <div class="info-card">
+        <div class="info-icon" style="background:#e0f5f1;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a9e84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 8 2 13a10 10 0 0 0 20 0c0-5-4.48-11-10-11z"/></svg>
+        </div>
+        <div>
+          <p class="font-semibold text-sm text-slate-700 mb-0.5">TDS — Total Dissolved Solids</p>
+          <p class="text-sm text-slate-500 leading-relaxed">Jumlah total zat padat yang larut dalam air, mencakup garam mineral, logam, dan senyawa organik. Diukur dalam satuan ppm (part per million) atau mg/L. Semakin tinggi TDS, semakin banyak zat terlarut dalam air.</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-icon" style="background:#eff6ff;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
+        </div>
+        <div>
+          <p class="font-semibold text-sm text-slate-700 mb-0.5">Salinitas</p>
+          <p class="text-sm text-slate-500 leading-relaxed">Tingkat kadar garam terlarut dalam suatu cairan, dinyatakan dalam ppt (parts per thousand). Air tawar biasanya memiliki salinitas &lt;0.5 ppt, sedangkan air laut sekitar 35 ppt.</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-icon" style="background:#fef9c3;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ca8a04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div>
+          <p class="font-semibold text-sm text-slate-700 mb-0.5">EC — Electrical Conductivity</p>
+          <p class="text-sm text-slate-500 leading-relaxed">Kemampuan air untuk menghantarkan arus listrik, diukur dalam µS/cm (mikro Siemens per sentimeter). Nilai EC meningkat seiring dengan bertambahnya ion-ion terlarut. Air murni memiliki EC sangat rendah.</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-icon" style="background:#fce7f3;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div>
+          <p class="font-semibold text-sm text-slate-700 mb-0.5">Resistivitas</p>
+          <p class="text-sm text-slate-500 leading-relaxed">Kemampuan air untuk menahan atau menghambat aliran listrik, merupakan kebalikan dari konduktivitas. Dinyatakan dalam MΩ·cm (mega ohm per sentimeter). Air sangat murni memiliki resistivitas sangat tinggi (hingga 18.2 MΩ·cm).</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-icon" style="background:#f3e8ff;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        </div>
+        <div>
+          <p class="font-semibold text-sm text-slate-700 mb-0.5">Kekuatan Ionik — Ionic Strength</p>
+          <p class="text-sm text-slate-500 leading-relaxed">Ukuran konsentrasi total muatan listrik dari semua ion yang ada dalam larutan, dinyatakan dalam mol/L. Parameter ini penting untuk memahami aktivitas kimia dan interaksi antar ion dalam larutan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="text-center text-xs text-slate-400 pt-4 pb-2 fade-up delay-3">
+    <p>Data referensi berdasarkan standar WHO, SNI 01-3553-2006, dan literatur kimia air.</p>
+  </footer>
+
+</div>
+
+<script>
+  const input = document.getElementById('tdsInput');
+  const classResult = document.getElementById('classResult');
+  const inputBox = document.getElementById('inputBox');
+
+  const vals = {
+    sal: document.getElementById('val-sal'),
+    ec:  document.getElementById('val-ec'),
+    res: document.getElementById('val-res'),
+    ion: document.getElementById('val-ion'),
+  };
+
+  function getClassification(tds) {
+    if (tds <= 50)  return { label: '✦ Sangat Murni (RO)',      bg: '#dcfce7', color: '#15803d', border: '#22c55e' };
+    if (tds <= 150) return { label: '✦ Sangat Baik (Mineral)',   bg: '#d1fae5', color: '#047857', border: '#10b981' };
+    if (tds <= 300) return { label: '✦ Layak Konsumsi',          bg: '#dbeafe', color: '#1d4ed8', border: '#3b82f6' };
+    if (tds <= 400) return { label: '⚠ Kurang Baik',            bg: '#fef3c7', color: '#92400e', border: '#f59e0b' };
+    if (tds <= 500) return { label: '⚠ Batas Maks (Aman)',      bg: '#ffedd5', color: '#c2410c', border: '#f97316' };
+    return           { label: '✕ TIDAK LAYAK MINUM',            bg: '#fee2e2', color: '#b91c1c', border: '#ef4444' };
+  }
+
+  function updateBorderColor(cls) {
+    inputBox.style.borderColor = cls.border;
+  }
+
+  function animateCard(card) {
+    card.classList.remove('pulse-green');
+    void card.offsetWidth;
+    card.classList.add('pulse-green');
+  }
+
+  input.addEventListener('input', () => {
+    const raw = parseFloat(input.value);
+
+    if (input.value === '' || isNaN(raw) || raw < 0) {
+      vals.sal.textContent = '—';
+      vals.ec.textContent  = '—';
+      vals.res.textContent = '—';
+      vals.ion.textContent = '—';
+      classResult.textContent = '—';
+      classResult.style.background = '#f1f5f9';
+      classResult.style.color = '#94a3b8';
+      inputBox.style.borderColor = '#0a9e84';
+      return;
+    }
+
+    const tds = raw;
+    const salinitas = tds / 1000;
+    const ec = tds * 2;
+    const resistivitas = ec !== 0 ? (2 / ec) : 0;
+    const ionik = tds * 0.000025;
+
+    vals.sal.textContent = salinitas.toFixed(4);
+    vals.ec.textContent  = ec.toFixed(2);
+    vals.res.textContent = resistivitas.toFixed(4);
+    vals.ion.textContent = ionik.toFixed(5);
+
+    const cls = getClassification(tds);
+    classResult.textContent = cls.label;
+    classResult.style.background = cls.bg;
+    classResult.style.color = cls.color;
+    updateBorderColor(cls);
+
+    ['card-sal','card-ec','card-res','card-ion'].forEach(id => {
+      animateCard(document.getElementById(id));
+    });
+  });
+
+  // Mobile: focus after page load hint
+  if (window.innerWidth < 640) {
+    setTimeout(() => input.focus(), 600);
+  }
+</script>
+</body>
+</html>
